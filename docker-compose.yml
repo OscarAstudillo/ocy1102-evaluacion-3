@@ -1,0 +1,38 @@
+name: ev3-lab
+services:
+  app:
+    build: .
+    image: ev3-flask:lab
+    environment:
+      LAB_LOG_PATH: /logs/app.ndjson
+    ports:
+      - 127.0.0.1:15000:5000
+    volumes:
+      - app-logs:/logs
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=3)"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+
+  prometheus:
+    image: prom/prometheus:v3.5.5
+    ports:
+      - 127.0.0.1:19090:9090
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+
+  grafana:
+    image: grafana/grafana:12.4.16-ubuntu
+    ports:
+      - 127.0.0.1:13000:3000
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+
+volumes:
+  app-logs:
+  prometheus-data:
+  grafana-data:

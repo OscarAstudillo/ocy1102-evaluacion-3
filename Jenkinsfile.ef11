@@ -1,0 +1,67 @@
+pipeline {
+    agent any
+    options {
+        disableConcurrentBuilds()
+    }
+    stages {
+        stage('Build') {
+            steps {
+                sh '''
+                    python3 -m py_compile hola.py app.py
+                    python3 -m venv .venv
+                    .venv/bin/pip install -r requirements.txt
+                    mkdir -p reportes
+                    .venv/bin/pip freeze > reportes/requirements-lock.txt
+                '''
+            }
+        }
+        stage('Test') {
+            steps {
+                sh '.venv/bin/python -m unittest discover -v'
+            }
+        }
+        stage('Analyze') {
+            steps {
+                catchError(buildResult: 'UNSTABLE', stageResult: 'FAILURE') {
+                    script {
+                        def scanner = tool 'SonarScanner-DSO'
+                        withSonarQubeEnv('SonarQube-DSO') {
+                            sh "\"${scanner}/bin/sonar-scanner\""
+                        }
+                    }
+                }
+            }
+        }
+        stage('Security Test') {
+            steps {
+                catchError(buildResult: 'UNSTABLE', stageResult: 'FAILURE') {
+                    sh '''
+                        mkdir -p "$HOME/dependency-check-data"
+                        /opt/dependency-check/bin/dependency-check.sh --version
+                        /opt/dependency-check/bin/dependency-check.sh \
+                            --project EV3-Flask --scan reportes/requirements-lock.txt \
+                            --enableExperimental --disableOssIndex \
+                            --data "$HOME/dependency-check-data" \
+                            --format HTML --format JSON --out reportes
+                    '''
+                }
+            }
+        }
+        stage('Deploy') {
+            steps {
+                sh '''
+                    mkdir -p despliegue
+                    cp app.py requirements.txt Dockerfile despliegue/
+                    curl -fsS http://app:5000/health
+                    curl -fsS 'http://app:5000/hello?name=TEST'
+                '''
+                archiveArtifacts artifacts: 'despliegue/*', fingerprint: true
+            }
+        }
+    }
+    post {
+        always {
+            archiveArtifacts artifacts: 'reportes/*', allowEmptyArchive: true
+        }
+    }
+}

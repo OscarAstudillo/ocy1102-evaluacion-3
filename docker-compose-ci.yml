@@ -1,0 +1,30 @@
+services:
+  jenkins:
+    build:
+      context: .
+      dockerfile: Jenkins.Dockerfile
+    image: ev3-jenkins:lab
+    ports:
+      - 127.0.0.1:18080:8080
+    environment:
+      JAVA_OPTS: "-Dhudson.plugins.git.GitSCM.ALLOW_LOCAL_CHECKOUT=true"
+    volumes:
+      - jenkins-data:/var/jenkins_home
+      - ./:/repo:ro
+      - ./jenkins-init.groovy:/usr/share/jenkins/ref/init.groovy.d/ev3.groovy:ro
+  sonarqube:
+    image: sonarqube:community
+    ports:
+      - 127.0.0.1:19000:9000
+    environment:
+      SONAR_ES_BOOTSTRAP_CHECKS_DISABLE: "true"
+    volumes:
+      - sonar-data:/opt/sonarqube/data
+      - sonar-extensions:/opt/sonarqube/extensions
+      - sonar-logs:/opt/sonarqube/logs
+
+volumes:
+  jenkins-data:
+  sonar-data:
+  sonar-extensions:
+  sonar-logs:
