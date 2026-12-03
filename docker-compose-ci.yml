@@ -8,12 +8,15 @@ services:
       - 127.0.0.1:18080:8080
     environment:
       JAVA_OPTS: "-Dhudson.plugins.git.GitSCM.ALLOW_LOCAL_CHECKOUT=true"
+      GIT_CONFIG_COUNT: "1"
+      GIT_CONFIG_KEY_0: safe.directory
+      GIT_CONFIG_VALUE_0: /repo/.git
     volumes:
       - jenkins-data:/var/jenkins_home
       - ./:/repo:ro
       - ./jenkins-init.groovy:/usr/share/jenkins/ref/init.groovy.d/ev3.groovy:ro
   sonarqube:
-    image: sonarqube:community
+    image: sonarqube:26.9.0.129388-community
     ports:
       - 127.0.0.1:19000:9000
     environment:

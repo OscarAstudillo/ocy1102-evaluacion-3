@@ -11,7 +11,7 @@ pipeline {
                     python3 -m venv .venv
                     .venv/bin/pip install -r requirements.txt
                     mkdir -p reportes
-                    .venv/bin/pip freeze > reportes/requirements-lock.txt
+                    .venv/bin/pip freeze > reportes/requirements.txt
                 '''
             }
         }
@@ -39,8 +39,9 @@ pipeline {
                         mkdir -p "$HOME/dependency-check-data"
                         /opt/dependency-check/bin/dependency-check.sh --version
                         /opt/dependency-check/bin/dependency-check.sh \
-                            --project EV3-Flask --scan reportes/requirements-lock.txt \
+                            --project EV3-Flask --scan reportes/requirements.txt \
                             --enableExperimental --disableOssIndex \
+                            --nvdDatafeed 'https://dependency-check.github.io/DependencyCheck_Builder/nvd_cache/nvdcve-{0}.json.gz' \
                             --data "$HOME/dependency-check-data" \
                             --format HTML --format JSON --out reportes
                     '''
