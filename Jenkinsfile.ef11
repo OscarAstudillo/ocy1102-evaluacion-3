@@ -54,6 +54,7 @@ pipeline {
                         python3 ci/preparar_zap_pasivo.py
                         timeout 180 /opt/zap/zap.sh -cmd -newsession "$WORKSPACE/reportes/zap/sesion" \\
                             -dir "$WORKSPACE/reportes/zap/perfil" \\
+                            -host 127.0.0.1 -port 18081 \\
                             -config view.mode=safe -config autoupdate.checkOnStart=false \\
                             -autorun "$WORKSPACE/reportes/zap/plan.json"
                         test -s reportes/zap/zap.html
