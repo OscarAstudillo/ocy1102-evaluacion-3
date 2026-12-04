@@ -46,6 +46,20 @@ pipeline {
                             --format HTML --format JSON --out reportes
                     '''
                 }
+                catchError(buildResult: 'UNSTABLE', stageResult: 'FAILURE') {
+                    dir('reportes/zap') {
+                        deleteDir()
+                    }
+                    sh '''
+                        python3 ci/preparar_zap_pasivo.py
+                        timeout 180 /opt/zap/zap.sh -cmd -newsession "$WORKSPACE/reportes/zap/sesion" \\
+                            -dir "$WORKSPACE/reportes/zap/perfil" \\
+                            -config view.mode=safe -config autoupdate.checkOnStart=false \\
+                            -autorun "$WORKSPACE/reportes/zap/plan.json"
+                        test -s reportes/zap/zap.html
+                    '''
+                    archiveArtifacts artifacts: 'reportes/zap/zap.html,reportes/zap/trafico.har', fingerprint: true
+                }
             }
         }
         stage('Deploy') {
